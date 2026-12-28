@@ -13,9 +13,9 @@ Personal custom [BlueBuild](https://blue-build.org/) OS images based on Universa
 
 Shared configuration lives in [`recipes/common.yml`](recipes/common.yml):
 
-* **Native packages:** `ghostty` (via `scottames/ghostty` COPR), `1password` + `op` CLI (via BlueBuild `bling`), `chezmoi` (`/usr/bin/chezmoi`), Cisco `Webex` RPM, and Citrix host library deps (`webkit2gtk4.1`, `heimdal-libs`)
-* **Laptop (`aurora-dx-nvidia`) hardware fixes:** Dell Precision 5490 I2C touchpad udev rule + on-demand PipeWire/IPU6 → `v4l2loopback` webcam relay (`ipu6-v4l2-relay.service`)
-* **Default Flatpaks:** Curated Flathub app set + NVIDIA GeForce NOW (`user` remote)
+* **Native packages:** `ghostty` (via `scottames/ghostty` COPR), `1password` + `op` CLI (via BlueBuild `bling`), `chezmoi` (`/usr/bin/chezmoi`), Cisco `Webex` RPM, and Citrix host library deps (`webkit2gtk4.1`, `heimdal-libs`); removes `Sunshine`
+* **Default Flatpaks:** Curated Flathub app set (including Gear Lever) + NVIDIA GeForce NOW (`user` remote)
+* **Custom `ujust` commands:** `ujust setup-precision-5490` (opt-in Precision 5490 touchpad + IPU6 webcam relay), `ujust remove-precision-5490`, and `ujust clean-flatpaks`
 * **Trimmed defaults:** Strips Thunderbird, Kontact, and Fcitx5 from Aurora's default `system-flatpaks.Brewfile` for fresh installs
 * **Already in Aurora DX:** Tailscale CLI, Homebrew (with automatic upgrade timers), Distrobox, Podman/Docker, VS Code
 
@@ -37,9 +37,11 @@ Replace `<variant>` with `aurora-dx` (Intel/AMD) or `aurora-dx-nvidia` (Nvidia).
    ```
 3. *(Optional, one-time on existing installs)* Remove preinstalled Thunderbird/Kontact/Fcitx5 Flatpaks:
    ```bash
-   flatpak uninstall -y org.mozilla.thunderbird org.kde.kontact \
-     org.fcitx.Fcitx5 org.fcitx.Fcitx5.Addon.Chewing org.fcitx.Fcitx5.Addon.ChineseAddons \
-     org.fcitx.Fcitx5.Addon.Hangul org.fcitx.Fcitx5.Addon.Mozc org.fcitx.Fcitx5.Addon.Unikey 2>/dev/null || true
+   ujust clean-flatpaks
+   ```
+4. *(Dell Precision 5490 only)* Enable touchpad udev rule + IPU6 Webex webcam relay:
+   ```bash
+   ujust setup-precision-5490
    ```
 
 ---

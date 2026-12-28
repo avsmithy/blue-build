@@ -18,6 +18,9 @@ modules:
         - heimdal-libs
         # Cisco Webex native RPM (BlueBuild handles /opt/Webex automatically)
         - https://binaries.webex.com/WebexDesktop-CentOS-Official-Package/Webex.rpm
+    remove:
+      packages:
+        - Sunshine
 
   - type: bling
     install:
@@ -50,16 +53,13 @@ modules:
           - com.discordapp.Discord
           - com.spotify.Client
           - com.valvesoftware.Steam
-          - net.davidotek.pupgui2
           # Utilities & Hardware
-          - org.deskflow.deskflow
+          - it.mijorus.gearlever
           - org.localsend.localsend_app
           - org.fkoehler.KTailctl
           - org.filezillaproject.Filezilla
           - com.bambulab.BambuStudio
-          - hu.irl.cameractrls
           - org.kde.digikam
-          - io.github.bitpainter75.ferrumpix
       - scope: user
         repo:
           name: GeForceNOW
@@ -67,4 +67,3 @@ modules:
           url: https://international.download.nvidia.com/GFNLinux/flatpak/geforcenow.flatpakrepo
         install:
           - com.nvidia.geforcenow
-      - scope: user
