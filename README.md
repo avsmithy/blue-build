@@ -2,6 +2,8 @@
 
 Personal custom [BlueBuild](https://blue-build.org/) OS images based on Universal Blue's **Aurora DX** (`stable`), built nightly via GitHub Actions and published to GHCR.
 
+See [`recipes/common.yml`](recipes/common.yml) for the current list of native packages, COPRs, and default Flatpaks, and [`files/system/usr/share/ublue-os/just/60-custom.just`](files/system/usr/share/ublue-os/just/60-custom.just) for custom `ujust` recipes.
+
 ## Image Variants
 
 | Variant | Base Image | Published Image |
@@ -9,23 +11,13 @@ Personal custom [BlueBuild](https://blue-build.org/) OS images based on Universa
 | `aurora-dx` | `ghcr.io/ublue-os/aurora-dx:stable` | `ghcr.io/avsmithy/aurora-dx:latest` |
 | `aurora-dx-nvidia` | `ghcr.io/ublue-os/aurora-dx-nvidia-open:stable` | `ghcr.io/avsmithy/aurora-dx-nvidia:latest` |
 
-## What's Customized
-
-Shared configuration lives in [`recipes/common.yml`](recipes/common.yml):
-
-* **Native packages:** `ghostty` (via `scottames/ghostty` COPR), `1password` + `op` CLI (via BlueBuild `bling`), `chezmoi` (`/usr/bin/chezmoi`), Cisco `Webex` RPM, and Citrix host library deps (`webkit2gtk4.1`, `heimdal-libs`); removes `Sunshine`
-* **Default Flatpaks:** Curated Flathub app set (including Gear Lever) + NVIDIA GeForce NOW (`user` remote)
-* **Custom `ujust` commands:** `ujust setup-precision-5490` (opt-in Precision 5490 touchpad + IPU6 webcam relay), `ujust remove-precision-5490`, and `ujust clean-flatpaks`
-* **Trimmed defaults:** Strips Thunderbird, Kontact, and Fcitx5 from Aurora's default `system-flatpaks.Brewfile` for fresh installs
-* **Already in Aurora DX:** Tailscale CLI, Homebrew (with automatic upgrade timers), Distrobox, Podman/Docker, VS Code
-
 ---
 
 ## 1. Rebase an Existing Machine
 
 Replace `<variant>` with `aurora-dx` (Intel/AMD) or `aurora-dx-nvidia` (Nvidia).
 
-1. Rebase to the unsigned image first (installs the repo's signing key and policy):
+1. Rebase to the unsigned image first (installs the signing key and policy):
    ```bash
    sudo bootc switch ghcr.io/avsmithy/<variant>:latest
    systemctl reboot
@@ -35,50 +27,59 @@ Replace `<variant>` with `aurora-dx` (Intel/AMD) or `aurora-dx-nvidia` (Nvidia).
    sudo bootc switch --enforce-container-sigpolicy ghcr.io/avsmithy/<variant>:latest
    systemctl reboot
    ```
-3. *(Optional, one-time on existing installs)* Remove preinstalled Thunderbird/Kontact/Fcitx5 Flatpaks:
+3. *(Optional, one-time on existing installs)* Prune unwanted default Aurora Flatpaks:
    ```bash
    ujust clean-flatpaks
-   ```
-4. *(Dell Precision 5490 only)* Enable touchpad udev rule + IPU6 Webex webcam relay:
-   ```bash
-   ujust setup-precision-5490
    ```
 
 ---
 
-## 2. New Machine Setup (Secrets, Dotfiles & Homebrew)
+## 2. Dell Precision 5490 Hardware Fixes (Opt-In)
 
-OS packages and Flatpaks come from this image; user configs, CLI tools, and secrets are layered on top via **1Password** + **chezmoi** + **Homebrew**:
+Hardware-specific fixes (I2C touchpad udev rule + on-demand PipeWire/IPU6 → `v4l2loopback` webcam relay) are staged in the image but **not enabled by default**.
 
-1. **Sign into 1Password** (already installed by the image):
+Enable on a Precision 5490:
+```bash
+ujust setup-precision-5490
+```
+
+Disable / remove:
+```bash
+ujust remove-precision-5490
+```
+
+---
+
+## 3. New Machine Setup (Secrets, Dotfiles & Homebrew)
+
+OS packages and Flatpaks come from this image; dotfiles, CLI tools, and secrets are layered on top via **1Password**, **chezmoi**, and **Homebrew**:
+
+1. **Sign into 1Password** (preinstalled):
    * Open 1Password and sign in
    * In **Settings → Developer**, enable **Use the SSH agent** and **Integrate with 1Password CLI** (`op`)
-   * Verify SSH access works for your private dotfiles remote
 
-2. **Bootstrap dotfiles & CLI tools with `chezmoi`** (`/usr/bin/chezmoi` is baked into the image):
+2. **Bootstrap dotfiles & CLI tools with `chezmoi`** (`/usr/bin/chezmoi` is preinstalled):
    ```bash
    chezmoi init --apply <your-dotfiles-repo>
    ```
    * Choose the host role when prompted (`desktop`, `laptop`, or `server`)
-   * `chezmoi apply` symlinks dotfiles and automatically runs `brew bundle --file=~/.Brewfile --no-upgrade` via its `run_onchange_` hook to install shared CLI tools (`bat`, `bbrew`, `cosign`, `zellij`, etc.)
+   * `chezmoi apply` symlinks dotfiles and automatically runs `brew bundle --file=~/.Brewfile --no-upgrade` via its `run_onchange_` hook (install-only; never uninstalls existing tools)
 
 3. **Machine-local overrides & secrets (untracked):**
-   * Keep per-host SSH tweaks in `~/.ssh/config.local`
-   * Keep local/secret shell environment files in `~/.config/shell/secrets.*.env` and `~/.config/shell/local.sh` (ignored by `chezmoi` — never commit secrets to either repo)
+   * Per-host SSH overrides: `~/.ssh/config.local`
+   * Local/secret shell env files: `~/.config/shell/secrets.*.env` and `~/.config/shell/local.sh`
 
-4. **Sign into cloud-synced services:**
-   * Tailscale: `sudo tailscale up`
-   * Firefox Sync, Fastmail, Todoist, Obsidian, Steam, etc.
+4. **Sign into services:** `sudo tailscale up`, browser sync, etc.
 
 ---
 
-## 3. Day-to-Day Changes
+## 4. Day-to-Day Changes
 
-* **Add a GUI app or native OS package:** Edit [`recipes/common.yml`](recipes/common.yml), commit, and push. GitHub Actions rebuilds both variants, and machines pick up the update automatically.
-* **Add a CLI tool (fast, no OS rebuild):**
+* **OS packages / default Flatpaks:** Edit [`recipes/common.yml`](recipes/common.yml), commit, and push. Machines pick up changes on their next OS update.
+* **CLI tools (fast, no OS rebuild):**
   ```bash
   chezmoi edit ~/.Brewfile   # add: brew "<package>"
-  chezmoi apply              # installs immediately (never uninstalls existing tools)
+  chezmoi apply              # installs immediately
   ```
   Commit and push your dotfiles repo, then run `chezmoi update` on other machines.
 
@@ -86,7 +87,7 @@ OS packages and Flatpaks come from this image; user configs, CLI tools, and secr
 
 ## Verification
 
-Images are signed with [Sigstore cosign](https://github.com/sigstore/cosign) using the public key in [`cosign.pub`](cosign.pub):
+Images are signed with [Sigstore cosign](https://github.com/sigstore/cosign) using [`cosign.pub`](cosign.pub):
 
 ```bash
 cosign verify --key cosign.pub ghcr.io/avsmithy/aurora-dx:latest
