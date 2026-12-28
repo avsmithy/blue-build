@@ -13,7 +13,8 @@ Personal custom [BlueBuild](https://blue-build.org/) OS images based on Universa
 
 Shared configuration lives in [`recipes/common.yml`](recipes/common.yml):
 
-* **Native packages:** `ghostty` (via `scottames/ghostty` COPR), `1password` + `op` CLI (via BlueBuild `bling`), and `chezmoi` (`/usr/bin/chezmoi`)
+* **Native packages:** `ghostty` (via `scottames/ghostty` COPR), `1password` + `op` CLI (via BlueBuild `bling`), `chezmoi` (`/usr/bin/chezmoi`), Cisco `Webex` RPM, and Citrix host library deps (`webkit2gtk4.1`, `heimdal-libs`)
+* **Laptop (`aurora-dx-nvidia`) hardware fixes:** Dell Precision 5490 I2C touchpad udev rule + on-demand PipeWire/IPU6 → `v4l2loopback` webcam relay (`ipu6-v4l2-relay.service`)
 * **Default Flatpaks:** Curated Flathub app set + NVIDIA GeForce NOW (`user` remote)
 * **Trimmed defaults:** Strips Thunderbird, Kontact, and Fcitx5 from Aurora's default `system-flatpaks.Brewfile` for fresh installs
 * **Already in Aurora DX:** Tailscale CLI, Homebrew (with automatic upgrade timers), Distrobox, Podman/Docker, VS Code

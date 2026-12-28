@@ -1,0 +1,14 @@
+[Unit]
+Description=On-demand PipeWire/IPU6 camera relay to v4l2loopback (/dev/video0)
+After=pipewire.service wireplumber.service
+Wants=pipewire.service wireplumber.service
+ConditionPathExists=/dev/video0
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/bin/ipu6-v4l2-relay.py
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target

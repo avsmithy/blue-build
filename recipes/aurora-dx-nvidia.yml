@@ -8,4 +8,12 @@ image-version: stable
 
 modules:
   - from-file: common.yml
+  - type: files
+    files:
+      - source: laptop-nvidia
+        destination: /
+  - type: systemd
+    user:
+      enabled:
+        - ipu6-v4l2-relay.service
   - type: signing

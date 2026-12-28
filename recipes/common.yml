@@ -13,6 +13,11 @@ modules:
     install:
       packages:
         - ghostty
+        # Citrix Workspace host library dependencies (avoids bwrap/extracted deps)
+        - webkit2gtk4.1
+        - heimdal-libs
+        # Cisco Webex native RPM (BlueBuild handles /opt/Webex automatically)
+        - https://binaries.webex.com/WebexDesktop-CentOS-Official-Package/Webex.rpm
 
   - type: bling
     install:
