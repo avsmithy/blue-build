@@ -18,12 +18,10 @@ modules:
     install:
       - 1password
 
-  - type: chezmoi
-    disable-init: true
-    disable-update: true
-
   - type: script
     snippets:
+      # Install chezmoi binary to /usr/bin (dotfiles live on a private SSH repo)
+      - sh -c "$(curl -fsLS get.chezmoi.io)" -- -b /usr/bin
       # Prevent fresh installs from pulling Thunderbird or Fcitx5 via Aurora's default Brewfile
       - |
         BREWFILE="/usr/share/ublue-os/homebrew/system-flatpaks.Brewfile"
