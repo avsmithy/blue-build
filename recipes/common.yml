@@ -1,0 +1,67 @@
+---
+# yaml-language-server: $schema=https://schema.blue-build.org/module-stage-list-v1.json
+modules:
+  - type: files
+    files:
+      - source: system
+        destination: /
+
+  - type: dnf
+    repos:
+      copr:
+        - scottames/ghostty
+    install:
+      packages:
+        - ghostty
+
+  - type: bling
+    install:
+      - 1password
+
+  - type: chezmoi
+    disable-init: true
+    disable-update: true
+
+  - type: script
+    snippets:
+      # Prevent fresh installs from pulling Thunderbird or Fcitx5 via Aurora's default Brewfile
+      - |
+        BREWFILE="/usr/share/ublue-os/homebrew/system-flatpaks.Brewfile"
+        if [ -f "$BREWFILE" ]; then
+          sed -i '/org\.mozilla\.thunderbird/d; /org\.fcitx\.Fcitx5/d; /org\.kde\.kontact/d' "$BREWFILE"
+        fi
+
+  - type: default-flatpaks
+    configurations:
+      - notify: true
+        scope: system
+        install:
+          # Browsers & Productivity
+          - org.mozilla.firefox
+          - com.brave.Browser
+          - com.fastmail.Fastmail
+          - com.todoist.Todoist
+          - md.obsidian.Obsidian
+          - org.libreoffice.LibreOffice
+          # Comms, Media & Gaming
+          - com.discordapp.Discord
+          - com.spotify.Client
+          - com.valvesoftware.Steam
+          - net.davidotek.pupgui2
+          # Utilities & Hardware
+          - org.deskflow.deskflow
+          - org.localsend.localsend_app
+          - org.fkoehler.KTailctl
+          - org.filezillaproject.Filezilla
+          - com.bambulab.BambuStudio
+          - hu.irl.cameractrls
+          - org.kde.digikam
+          - io.github.bitpainter75.ferrumpix
+      - scope: user
+        repo:
+          name: GeForceNOW
+          title: GeForceNOW
+          url: https://international.download.nvidia.com/GFNLinux/flatpak/geforcenow.flatpakrepo
+        install:
+          - com.nvidia.geforcenow
+      - scope: user
