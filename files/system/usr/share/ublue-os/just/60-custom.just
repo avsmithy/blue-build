@@ -1,6 +1,6 @@
 # vim: set ft=make :
 
-# Enable Dell Precision 5490 hardware fixes (I2C touchpad udev rule + IPU6 Webex webcam relay)
+# Enable Dell Precision 5490 hardware fixes (I2C touchpad udev rule + IPU6 camera tuning, Mesa EGL & VA-API relay)
 [group('Custom')]
 setup-precision-5490:
     #!/usr/bin/env bash
@@ -20,10 +20,19 @@ setup-precision-5490:
     sudo udevadm control --reload-rules
     sudo udevadm trigger
 
-    echo "Enabling user IPU6 -> v4l2loopback webcam relay..."
+    echo "Installing libcamera OV01A10 tuning config & WirePlumber Mesa EGL override..."
+    sudo install -Dm644 \
+      /usr/share/bluebuild/precision-5490/libcamera/configuration.yaml \
+      /etc/libcamera/configuration.yaml
+    install -Dm644 \
+      /usr/share/bluebuild/precision-5490/50-libcamera-egl.conf \
+      "$HOME/.config/systemd/user/wireplumber.service.d/50-libcamera-egl.conf"
+
+    echo "Restarting WirePlumber and enabling user IPU6 -> v4l2loopback webcam relay..."
     systemctl --user daemon-reload
+    systemctl --user restart wireplumber.service
     systemctl --user enable --now ipu6-v4l2-relay.service
-    echo "Done. Check status with: systemctl --user status ipu6-v4l2-relay.service"
+    echo "Done. Check status with: systemctl --user status wireplumber.service ipu6-v4l2-relay.service"
 
 # Disable and remove Dell Precision 5490 hardware fixes
 [group('Custom')]
@@ -31,8 +40,12 @@ remove-precision-5490:
     #!/usr/bin/env bash
     set -euo pipefail
     systemctl --user disable --now ipu6-v4l2-relay.service 2>/dev/null || true
-    sudo rm -f /etc/udev/rules.d/90-i2c-touchpad.rules
+    rm -f "$HOME/.config/systemd/user/wireplumber.service.d/50-libcamera-egl.conf"
+    rmdir --ignore-fail-on-non-empty "$HOME/.config/systemd/user/wireplumber.service.d" 2>/dev/null || true
+    sudo rm -f /etc/libcamera/configuration.yaml /etc/udev/rules.d/90-i2c-touchpad.rules
     sudo udevadm control --reload-rules
+    systemctl --user daemon-reload
+    systemctl --user restart wireplumber.service 2>/dev/null || true
     echo "Removed Precision 5490 hardware fixes."
 
 # Remove unwanted preinstalled Aurora Flatpaks (Thunderbird, Kontact, Fcitx5)

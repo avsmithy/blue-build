@@ -36,6 +36,8 @@ WIDTH = int(os.environ.get("V4L2_RELAY_WIDTH", "1280"))
 HEIGHT = int(os.environ.get("V4L2_RELAY_HEIGHT", "720"))
 FPS = int(os.environ.get("V4L2_RELAY_FPS", "30"))
 STOP_GRACE_MS = int(os.environ.get("V4L2_RELAY_STOP_GRACE_MS", "1500"))
+DENOISE = float(os.environ.get("V4L2_RELAY_DENOISE", "56"))
+SHARPEN = os.environ.get("V4L2_RELAY_SHARPEN")
 
 VIDIOC_S_FMT = 0xC0D05605
 VIDIOC_S_PARM = 0xC0CC5616
@@ -53,6 +55,7 @@ class Relay:
     def __init__(self) -> None:
         self.fd = self._open_and_init_loopback()
         self.pipeline = None
+        self._using_vaapi = False
         self.client_count = 0
         self.stop_timer_id = None
         self.loop = GLib.MainLoop()
@@ -114,16 +117,41 @@ class Relay:
                 buf.unmap(mapinfo)
         return Gst.FlowReturn.OK
 
+    def _build_pipeline_desc(self, use_vaapi: bool) -> str:
+        if use_vaapi and DENOISE > 0 and Gst.ElementFactory.find("vapostproc") is not None:
+            va_opts = f"denoise={DENOISE:g}"
+            if SHARPEN is not None and SHARPEN != "":
+                va_opts += f" sharpen={float(SHARPEN):g}"
+            # Intel iHD hardware denoise requires NV12 input (silently ignored on RGB),
+            # so convert RGBA -> NV12 in VAMemory first, then denoise -> YUY2.
+            return (
+                f"pipewiresrc target-object={TARGET} do-timestamp=true ! "
+                f"vapostproc ! video/x-raw(memory:VAMemory),format=NV12,width={WIDTH},height={HEIGHT} ! "
+                f"vapostproc {va_opts} ! "
+                f"video/x-raw,format=YUY2,width={WIDTH},height={HEIGHT} ! "
+                f"appsink name=sink emit-signals=true max-buffers=2 drop=true sync=false"
+            )
+        return (
+            f"pipewiresrc target-object={TARGET} do-timestamp=true ! "
+            f"videoconvert ! videoscale ! "
+            f"video/x-raw,format=YUY2,width={WIDTH},height={HEIGHT} ! "
+            f"appsink name=sink emit-signals=true max-buffers=2 drop=true sync=false"
+        )
+
     def _on_bus_message(self, _bus, msg):
         if msg.type == Gst.MessageType.ERROR:
             err, debug = msg.parse_error()
             log.error("GStreamer error: %s (%s)", err, debug)
+            was_vaapi = self._using_vaapi
             self._stop_pipeline()
+            if was_vaapi and self.client_count > 0:
+                log.warning("Falling back to CPU videoconvert/videoscale pipeline")
+                self._start_pipeline(use_vaapi=False)
         elif msg.type == Gst.MessageType.EOS:
             log.info("GStreamer EOS")
             self._stop_pipeline()
 
-    def _start_pipeline(self) -> None:
+    def _start_pipeline(self, use_vaapi: bool = True) -> None:
         if self.stop_timer_id is not None:
             GLib.source_remove(self.stop_timer_id)
             self.stop_timer_id = None
@@ -131,13 +159,14 @@ class Relay:
         if self.pipeline is not None:
             return
 
-        desc = (
-            f"pipewiresrc target-object={TARGET} do-timestamp=true ! "
-            f"videoconvert ! videoscale ! "
-            f"video/x-raw,format=YUY2,width={WIDTH},height={HEIGHT} ! "
-            f"appsink name=sink emit-signals=true max-buffers=2 drop=true sync=false"
+        desc = self._build_pipeline_desc(use_vaapi)
+        self._using_vaapi = "vapostproc" in desc
+        log.info(
+            "Starting camera stream (%d client(s), vaapi=%s, denoise=%g)",
+            self.client_count,
+            self._using_vaapi,
+            DENOISE if self._using_vaapi else 0,
         )
-        log.info("Starting camera stream (%d client(s))", self.client_count)
         pipeline = Gst.parse_launch(desc)
         sink = pipeline.get_by_name("sink")
         sink.connect("new-sample", self._on_new_sample)
@@ -150,6 +179,9 @@ class Relay:
         if ret == Gst.StateChangeReturn.FAILURE:
             log.error("Failed to start GStreamer pipeline")
             pipeline.set_state(Gst.State.NULL)
+            if self._using_vaapi:
+                log.warning("Falling back to CPU videoconvert/videoscale pipeline")
+                self._start_pipeline(use_vaapi=False)
             return
 
         self.pipeline = pipeline

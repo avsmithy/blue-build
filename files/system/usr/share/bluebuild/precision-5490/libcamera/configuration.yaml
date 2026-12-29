@@ -1,0 +1,10 @@
+%YAML 1.1
+---
+version: 1
+configuration:
+  ipa:
+    config_paths:
+      - /usr/share/bluebuild/precision-5490/libcamera/ipa
+  software_isp:
+    mode: gpu
+...
