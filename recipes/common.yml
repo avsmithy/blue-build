@@ -62,7 +62,7 @@ modules:
           - org.filezillaproject.Filezilla
           - com.bambulab.BambuStudio
           - org.kde.digikam
-          - io.github.bitpainter75.ferrumpix
+          - io.github.CyberTimon.RapidRAW
       - scope: user
         repo:
           name: GeForceNOW
