@@ -1,0 +1,11 @@
+# Cirque 0488:1063 on Dell Precision 5490 spuriously clears the HID Confidence
+# bit (MT_TOOL_PALM) after s2idle sleep while X/Y tracking remains intact.
+# Ignoring ABS_MT_TOOL_TYPE keeps libinput's own DWT/DWTP/edge palm rejection
+# while preventing firmware conf=0 packets from freezing pointer motion.
+[Dell Precision 5490 Touchpad]
+MatchBus=i2c
+MatchVendor=0x0488
+MatchProduct=0x1063
+MatchUdevType=touchpad
+MatchDMIModalias=dmi:*:svnDellInc.:pnPrecision5490:*
+AttrEventCode=-ABS_MT_TOOL_TYPE

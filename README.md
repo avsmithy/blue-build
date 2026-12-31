@@ -36,7 +36,7 @@ Replace `<variant>` with `aurora-dx` (Intel/AMD) or `aurora-dx-nvidia` (Nvidia).
 
 ## 2. Dell Precision 5490 Hardware Fixes (Opt-In)
 
-Hardware-specific fixes (I2C touchpad udev rule, `libcamera` OV01A10 CCM color tuning, WirePlumber Mesa EGL override, and on-demand Intel VA-API denoised PipeWire/IPU6 → `v4l2loopback` webcam relay) are staged in the image but **not enabled by default**.
+Hardware-specific fixes (I2C touchpad udev rule, `libinput` Cirque touchpad palm-bit quirk, `libcamera` OV01A10 CCM color tuning, WirePlumber Mesa EGL override, and on-demand Intel VA-API denoised PipeWire/IPU6 → `v4l2loopback` webcam relay) are staged in the image but **not enabled by default**.
 
 Enable on a Precision 5490:
 ```bash
